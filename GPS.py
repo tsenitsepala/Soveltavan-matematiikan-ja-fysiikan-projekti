@@ -27,7 +27,6 @@ def suodata(signaali, aikavali):
 
     return np.fft.ifft(fourier).real
 
-
 def etaisyys(lat1, lon1, lat2, lon2):
     maan_sade = 6371000
 
@@ -77,10 +76,9 @@ if aikavali <= 0:
     st.stop()
 
 
-signaali = kiihtyvyys["Y (m/s^2)"].to_numpy()
-
+# Valitaan z-komponentti, koska siinä kävelyliike havaittiin parhaiten
+signaali = kiihtyvyys["Z (m/s^2)"].to_numpy()
 signaali = signaali - signaali.mean()
-
 
 suodatettu = suodata(signaali, aikavali)
 
@@ -143,19 +141,19 @@ st.write("Kokonaismatka:", round(matka / 1000, 2), "km")
 st.write("Askelpituus on", round(askelpituus), "cm")
 
 
-st.title("Suodatetun kiihtyvyysdatan y-komponentti")
+st.title("Suodatetun kiihtyvyysdatan z-komponentti")
 
 suodatus_data = pd.DataFrame({
     "Aika (s)": aika,
-    "Suodatettu a_y (m/s^2)": suodatettu
+    "Suodatettu a_z (m/s^2)": suodatettu
 })
 
 st.line_chart(
     suodatus_data,
     x="Aika (s)",
-    y="Suodatettu a_y (m/s^2)",
+    y="Suodatettu a_z (m/s^2)",
     x_label="Aika [s]",
-    y_label="Suodatettu a_y [m/s^2]"
+    y_label="Suodatettu a_z [m/s^2]"
 )
 
 
