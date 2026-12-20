@@ -3,11 +3,6 @@ import pandas as pd
 import folium
 import numpy as np
 from streamlit_folium import st_folium
-import numpy as np
-import pandas as pd
-import folium
-import streamlit as st
-from streamlit_folium import st_folium
 
 @st.cache_data
 def lue_data():
