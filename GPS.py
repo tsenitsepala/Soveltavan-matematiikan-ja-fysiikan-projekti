@@ -9,14 +9,12 @@ import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-# Luetaan mittausdata CSV-tiedostoista
 @st.cache_data
 def lue_data():
-    kiihtyvyys = pd.read_csv("Linear Accelerometer.csv")
-    sijainti = pd.read_csv("Location.csv")
+    kiihtyvyys = pd.read_csv("https://raw.githubusercontent.com/tsenitsepala/Soveltavan-matematiikan-ja-fysiikan-projekti/refs/heads/main/Linear%20Accelerometer.csv")
+    sijainti = pd.read_csv("https://raw.githubusercontent.com/tsenitsepala/Soveltavan-matematiikan-ja-fysiikan-projekti/refs/heads/main/Location.csv")
     return kiihtyvyys, sijainti
 
-# Lasketaan signaalin tehospektri Fourier-muunnoksella
 def tehospektri(signaali, aikavali):
     maara = len(signaali)
     fourier = np.fft.fft(signaali)
@@ -26,7 +24,6 @@ def tehospektri(signaali, aikavali):
     return taajuudet[1:maara//2], teho[1:maara//2]
 
 
-# Suodatetaan yli 3 Hz taajuudet pois
 def suodata(signaali, aikavali):
     fourier = np.fft.fft(signaali)
     taajuudet = np.fft.fftfreq(len(signaali), aikavali)
@@ -36,7 +33,6 @@ def suodata(signaali, aikavali):
     return np.fft.ifft(fourier).real
 
 
-# Lasketaan kahden GPS-pisteen välinen etäisyys
 def etaisyys(lat1, lon1, lat2, lon2):
     maan_sade = 6371000
 
@@ -51,14 +47,11 @@ def etaisyys(lat1, lon1, lat2, lon2):
     return 2 * maan_sade * np.arctan2(np.sqrt(a), np.sqrt(1 - a))
 
 
-# Luetaan tiedostot
 kiihtyvyys, sijainti = lue_data()
 
-# Poistetaan epätarkat GPS-mittaukset
 sijainti = sijainti.dropna(subset=["Latitude (°)", "Longitude (°)"])
 sijainti = sijainti[sijainti["Horizontal Accuracy (m)"] <= 10]
 
-# Rajataan mittaus siihen aikaan, jolloin on liikuttu
 liike = sijainti[sijainti["Velocity (m/s)"] >= 0.5]
 
 if liike.empty:
@@ -80,7 +73,6 @@ if len(kiihtyvyys) < 3 or len(sijainti) < 2:
     st.error("Mittausdataa ei ole tarpeeksi laskentaan.")
     st.stop()
 
-# Lasketaan mittauksen aikaväli ja kesto
 aika = kiihtyvyys["Time (s)"].to_numpy()
 aikavali = np.mean(np.diff(aika))
 kesto = aika[-1] - aika[0]
@@ -90,21 +82,17 @@ if aikavali <= 0:
     st.stop()
 
 
-# Valitaan kiihtyvyysdatan y-komponentti
 signaali = kiihtyvyys["Y (m/s^2)"].to_numpy()
 
-# Poistetaan signaalin keskiarvo
 signaali = signaali - signaali.mean()
 
 
-# Suodatetaan signaali ja lasketaan askelmäärä
 suodatettu = suodata(signaali, aikavali)
 
 nollanylitykset = np.sum(suodatettu[:-1] * suodatettu[1:] < 0)
 askeleet_suodatus = nollanylitykset / 2
 
 
-# Lasketaan askelmäärä Fourier-analyysin avulla
 taajuudet, teho = tehospektri(signaali, aikavali)
 
 alue = (taajuudet >= 0.5) & (taajuudet <= 3)
@@ -117,7 +105,6 @@ suurin_taajuus = taajuudet[alue][np.argmax(teho[alue])]
 askeleet_fourier = suurin_taajuus * kesto
 
 
-# Lasketaan kuljettu matka GPS-pisteiden avulla
 leveysaste = sijainti["Latitude (°)"].to_numpy()
 pituusaste = sijainti["Longitude (°)"].to_numpy()
 
@@ -127,7 +114,6 @@ matka = np.sum(etaisyys(
 ))
 
 
-# Lasketaan keskinopeus ja askelpituus
 kokonaisaika = (
     sijainti["Time (s)"].iloc[-1]
     - sijainti["Time (s)"].iloc[0]
@@ -144,8 +130,6 @@ if askeleet_suodatus > 0:
 else:
     askelpituus = 0
 
-
-# Näytetään laskennan tulokset
 st.title("Matka metrolta kotiin illanvietosta")
 
 
@@ -164,7 +148,6 @@ st.write("Kokonaismatka:", round(matka / 1000, 2), "km")
 st.write("Askelpituus on", round(askelpituus), "cm")
 
 
-# Piirretään suodatetun y-komponentin kuvaaja
 st.title("Suodatetun kiihtyvyysdatan y-komponentti")
 
 suodatus_data = pd.DataFrame({
@@ -181,7 +164,6 @@ st.line_chart(
 )
 
 
-# Piirretään tehospektri
 st.title("Tehospektri")
 
 spektri_data = pd.DataFrame({
@@ -202,7 +184,6 @@ st.line_chart(
 )
 
 
-# Piirretään kuljettu reitti kartalle
 st.title("Karttakuva")
 
 pisteet = list(zip(leveysaste, pituusaste))
@@ -212,25 +193,10 @@ kartta = folium.Map(
     zoom_start=16
 )
 
-# Sininen viiva näyttää kuljetun reitin
 folium.PolyLine(
     pisteet,
     color="blue",
     weight=4
-).add_to(kartta)
-
-# Merkitään reitin alku vihreällä
-folium.Marker(
-    pisteet[0],
-    tooltip="Alku",
-    icon=folium.Icon(color="green")
-).add_to(kartta)
-
-# Merkitään reitin loppu punaisella
-folium.Marker(
-    pisteet[-1],
-    tooltip="Loppu",
-    icon=folium.Icon(color="red")
 ).add_to(kartta)
 
 kartta.fit_bounds(pisteet)
